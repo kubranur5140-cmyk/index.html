@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>İman ve İslam Yarışması - 3 Grup</title>
+<meta name="claude:search" content="İmanın ve İslam’ın şartları üzerine üç gruplu çoktan seçmeli bilgi yarışması. Akıllı tahta üç bölmeye ayrılır; her grup süreye karşı kendi sorularını yanıtlar. Sınıf oyunu, quiz.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Comic Sans MS","Chalkboard SE",system-ui,sans-serif;background:linear-gradient(#8fd3f4,#d9f7e8) fixed;color:#24324a;min-height:100vh;padding:max(8px,env(safe-area-inset-top)) 8px max(16px,env(safe-area-inset-bottom));text-align:center}
+h1{font-size:clamp(24px,4vw,44px);color:#fff;text-shadow:0 3px 0 #2778a8;margin:10px}
+button{font:inherit;font-weight:bold;font-size:clamp(15px,1.7vw,24px);min-height:56px;padding:8px 12px;margin:5px 0;border:0;border-radius:16px;background:var(--c,#6a5acd);color:#fff;box-shadow:0 5px 0 #0004;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+.panel{background:#fffdf7;border-radius:24px;padding:18px;max-width:700px;margin:10px auto;box-shadow:0 8px 0 #c5b88f}
+label{display:block;text-align:left;font-weight:bold;margin:8px 0}
+select,input[type=text]{font:inherit;font-size:18px;width:100%;min-height:46px;border:3px solid #9cc;border-radius:12px;padding:4px 10px}
+#cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}
+.col{background:#fffdf7;border:6px solid var(--c);border-radius:22px;padding:8px;display:flex;flex-direction:column;min-height:82vh}
+.head{background:var(--c);color:#fff;border-radius:14px;padding:6px;font-size:clamp(15px,2vw,26px);overflow-wrap:anywhere}
+.time{font-size:clamp(30px,4vw,56px);font-weight:bold}.low{color:#d9342b;animation:p 1s infinite}
+@keyframes p{50%{transform:scale(1.15)}}
+.q{font-size:clamp(17px,2.1vw,30px);line-height:1.35;margin:8px 0;flex:1}
+.opt{width:100%;background:#e8f1ff;color:#24324a}
+.opt:disabled{opacity:1}.opt.right{background:#1f9d55;color:#fff}.opt.wrong{background:#d9534f;color:#fff}.opt.gone{visibility:hidden}
+.msg{min-height:1.6em;font-weight:bold;font-size:clamp(15px,1.8vw,24px)}
+.joker{display:flex;gap:4px}.joker button{flex:1;background:#c96a00;font-size:clamp(12px,1.3vw,18px);padding:4px}
+.win{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.win h2{font-size:clamp(40px,9vw,110px);color:var(--c);text-shadow:0 4px 0 #fff;animation:z .9s cubic-bezier(.2,1.6,.5,1)}
+.cup{font-size:clamp(80px,16vw,180px)}
+@keyframes z{from{transform:scale(0)}}
+.fx{position:fixed;width:12px;height:18px;z-index:9;pointer-events:none;animation:f 2.8s ease-out forwards}
+@keyframes f{to{transform:translate(var(--x),var(--y)) rotate(900deg);opacity:0}}
+@media(max-width:700px){#cols{grid-template-columns:1fr}.col{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.fx{display:none}}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+// zorluk|konu|soru|DOĞRU|yanlış|yanlış
+const DATA=`
+1|i|İmanın kaç şartı vardır?|6|5|4
+1|i|Dinimizin temelini ne oluşturur?|İman|Oyun|Spor
+1|i|Hangisi imanın şartıdır?|Meleklere inanmak|Oruç tutmak|Hacca gitmek
+1|i|Müslüman olarak birinci görevimiz nedir?|Allah'a inanmak|Zengin olmak|Gezmek
+1|i|Allah için hangisi doğrudur?|Vardır ve birdir|İki tanedir|Sonradan olmuştur
+1|i|Evreni kim yaratmıştır?|Allah|Melekler|İnsanlar
+1|i|Son kutsal kitap hangisidir?|Kur'an-ı Kerim|Tevrat|Zebur
+1|i|Son peygamber kimdir?|Hz. Muhammed|Hz. İsa|Hz. Musa
+1|i|Hangisi dört büyük melekten biridir?|Cebrail|Davud|Musa
+1|i|Melekleri gözümüzle görebilir miyiz?|Hayır, göremeyiz|Evet, her zaman|Yalnız geceleri
+1|i|Melekler kimin emrinden çıkmaz?|Allah'ın|İnsanların|Kralların
+1|i|Bizim kutsal kitabımız hangisidir?|Kur'an-ı Kerim|İncil|Zebur
+2|i|Tevrat hangi peygambere verilmiştir?|Hz. Musa|Hz. Davud|Hz. İsa
+2|i|Zebur hangi peygambere verilmiştir?|Hz. Davud|Hz. Musa|Hz. Muhammed
+2|i|İncil hangi peygambere verilmiştir?|Hz. İsa|Hz. Davud|Hz. Musa
+2|i|Kur'an-ı Kerim'i Hz. Muhammed'e hangi melek getirmiştir?|Cebrail|Azrail|İsrafil
+2|i|Kur'an-ı Kerim'in dili nedir?|Arapça|Türkçe|Farsça
+2|i|Allah'ın indirdiği kitaplara ne denir?|İlahi kitaplar|Hikâye kitapları|Ders kitapları
+2|i|Dünya hayatından sonra başlayacak sonsuz hayata ne denir?|Ahiret|Tatil|Tarih
+2|i|Allah'ın her şeyi önceden bilip belirlemesine ne denir?|Kader|İftar|Zekât
+2|i|Allah'ın belirlediği şeyin zamanı gelince olmasına ne denir?|Kaza|Sahur|İhram
+2|i|Hangisi “dört büyük melek”ten biri değildir?|İsa|Mikâil|İsrafil
+2|i|İman esaslarının hepsinin temeli hangisidir?|Allah inancı|Bayram sevinci|Cami sevgisi
+3|i|“Bir eser varsa onu yapan vardır.” Bu söz bize neyi anlatır?|Evrenin bir yaratıcısı olduğunu|Her şeyin kendiliğinden olduğunu|Eşyaların önemsiz olduğunu
+3|i|Peygamberler niçin gönderilmiştir?|İnsanları iyiliğe yöneltmek için|Yalnız ticaret öğretmek için|İnsanları korkutup üzmek için
+3|i|Peygamberler hakkında hangisi doğrudur?|Güvenilirdirler|Bazen yalan söylerler|Emirleri gizlerler
+3|i|İman esaslarından birine inanmamak doğru mudur?|Hayır, hepsine inanılır|Evet, biri yeter|Evet, yarısı yeter
+3|i|Ahirete inanan biri hangisini yapmaya çalışır?|İyilik yapar, güzel ahlaklı olur|Başkasının hakkını alır|Sorumluluklarını unutur
+3|i|Peygamberler arasında nasıl davranırız?|Ayrım yapmadan hepsine inanırız|Yalnız birine inanırız|Yalnız ikisine inanırız
+3|i|Hangisi kendi seçemediğimiz, kaderimiz olan bir durumdur?|Anne ve babamız|Ödevimizi yapmak|Dişimizi fırçalamak
+3|i|İlahi kitaplar insanlara ne öğretir?|Sorumluluklarını ve güzel ahlakı|Yalnız oyun kurallarını|Yalnız yemek tariflerini
+3|i|Kitaplara iman ederken eski kitapların hangi hâline inanırız?|İlk gönderildikleri hâline|Bugünkü değişmiş hâline|İnsanların eklediği hâline
+1|s|İslam'ın kaç şartı vardır?|5|6|4
+1|s|İslam'ın ilk şartı hangisidir?|Kelime-i şehadet getirmek|Hacca gitmek|Zekât vermek
+1|s|Hangisi İslam'ın şartıdır?|Namaz kılmak|Meleklere inanmak|Ahirete inanmak
+1|s|Oruç hangi ayda tutulur?|Ramazan|Muharrem|Recep
+1|s|Hacda Müslümanlar neyi ziyaret eder?|Kâbe'yi|Bir müzeyi|Bir parkı
+1|s|Kâbe hangi şehirdedir?|Mekke|Ankara|İstanbul
+1|s|Müslümanlar ramazanda hangi vakti heyecanla bekler?|İftar vaktini|Teneffüs vaktini|Uyku vaktini
+1|s|“Dinin direği” olan ibadet hangisidir?|Namaz|Spor|Alışveriş
+1|s|Namazdan önce ne alınır?|Abdest|Bilet|Harçlık
+1|s|Hangisi İslam'ın şartlarından biri değildir?|Kitap okumak|Oruç tutmak|Zekât vermek
+2|s|Zekât yılda kaç kez verilir?|1|5|10
+2|s|Zekâtı kimler verir?|Dinen zengin olan Müslümanlar|Bütün çocuklar|Yalnız yoksullar
+2|s|Hac ömürde kaç kez farzdır?|1|5|Her yıl
+2|s|Hacda giyilen beyaz giysiye ne denir?|İhram|Önlük|Kaftan
+2|s|Oruç ne zamana kadar tutulur?|İmsaktan iftara kadar|Sabahtan öğleye kadar|Öğleden yatsıya kadar
+2|s|Cennetin anahtarı olarak bildirilen ibadet hangisidir?|Namaz|Uyumak|Yürümek
+2|s|Kelime-i şehadet kaç bölümden oluşur?|2|4|5
+2|s|Kelime-i şehadet hangi sözle başlar?|Eşhedü|Elhamdü|Sübhane
+2|s|Ramazanda tutulamayan orucu sonradan tutmaya ne denir?|Kaza orucu|Tatil orucu|Bayram orucu
+2|s|Hangisi Müslümanlığı sözle ifade eder?|Kelime-i tevhit|Günaydın|Afiyet olsun
+3|s|Zekât topluma ne sağlar?|Yardımlaşma ve dayanışma|Kavga ve küslük|Yoksulluğun artması
+3|s|Oruç tutamayabilecek kişi hangisidir?|Hasta olan|Oyun oynamak isteyen|Canı tatlı isteyen
+3|s|Kelime-i şehadetle neye tanıklık ederiz?|Allah'ın birliğine ve Hz. Muhammed'in peygamberliğine|Yalnız meleklerin varlığına|Yalnız bayramın geldiğine
+3|s|Hac kimlere farzdır?|Sağlıklı ve maddi gücü yetenlere|Bütün çocuklara|Yalnız hastalara
+3|s|Peygamberimiz çok namaz kılmasını nasıl açıklamıştır?|Şükreden bir kul olmak istemesiyle|Övülmek istemesiyle|Canının sıkılmasıyla
+3|s|Kur'an'a göre namaz insanı neden uzak tutar?|Kötülükten|Çalışmaktan|Arkadaşlıktan
+3|s|Bayramlarda hangisini yapmak güzeldir?|Dargınlarla barışmak|Küs kalmak|Kimseyle konuşmamak
+3|s|İbadetleri niçin yaparız?|Allah'ın hoşnutluğunu kazanmak için|Gösteriş yapmak için|Ödül kupası almak için
+3|s|Ailesi fakire zekât veren Ayşe ne öğrenir?|Paylaşmayı ve yardım etmeyi|Bencil olmayı|İsraf etmeyi`
+.trim().split("\n").map(x=>{const[l,t,q,...o]=x.split("|");return{l:+l,t,q,o}});
+
+const COL=["#d6336c","#1c7ed6","#7048e8"],ICON=["🦁","🐬","🦉"],app=document.getElementById("app");
+let S={names:["1. Grup","2. Grup","3. Grup"],count:8,diff:0,time:30,topic:"b",sound:true,bonus:true,joker:true},used=new Set,G,tick,ac;
+const $=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const left=()=>DATA.filter(q=>!used.has(q)&&(S.topic==="b"||q.t===S.topic));
+function draw(level){const q=mix(left()).sort((a,b)=>Math.abs(a.l-level)-Math.abs(b.l-level))[0];if(q)used.add(q);return q}
+function beep(f,d=.15){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function confetti(){for(let i=0;i<220;i++){const e=document.createElement("i");e.className="fx";e.style.cssText=`left:50vw;top:55vh;background:hsl(${i*47%360} 90% 55%);--x:${(Math.random()-.5)*110}vw;--y:${(Math.random()-.65)*110}vh;animation-delay:${(i%3)*.6}s`;document.body.appendChild(e);setTimeout(()=>e.remove(),4500)}}
+
+function sel(id,t,o){return `<label>${t}<select id="${id}">${o.map(([v,n])=>`<option value="${v}" ${S[id]==v?"selected":""}>${n}</option>`).join("")}</select></label>`}
+function menu(){
+clearInterval(tick);
+app.innerHTML=`<h1>🕌 İman ve İslam Yarışması</h1><div class="panel">
+${[0,1,2].map(i=>`<label>${ICON[i]} Grup adı<input type="text" id="n${i}" maxlength="18" value="${esc(S.names[i])}"></label>`).join("")}
+${sel("count","Her gruba soru sayısı",[3,4,5,6,7,8,10].map(v=>[v,v]))}
+${sel("diff","Zorluk",[[1,"Kolay"],[2,"Orta"],[3,"Zor"],[0,"Karışık"]])}
+${sel("time","Soru süresi",[15,20,30,45,60].map(v=>[v,v+" saniye"]))}
+${sel("topic","Konu",[["i","İmanın şartları"],["s","İslam'ın şartları"],["b","Her ikisi"]])}
+${[["sound","Ses efektleri"],["bonus","Hızlı cevap bonusu"],["joker","Jokerler"]].map(([k,t])=>`<label><input type="checkbox" id="${k}" ${S[k]?"checked":""}> ${t}</label>`).join("")}
+<div id="note" class="msg" role="status"></div><button id="go" style="--c:#1f9d55">▶ Yarışmayı başlat</button></div>`;
+$("go").onclick=()=>{
+S.names=[0,1,2].map(i=>$("n"+i).value.trim()||`${i+1}. Grup`);for(const k of["count","diff","time"])S[k]=+$(k).value;S.topic=$("topic").value;for(const k of["sound","bonus","joker"])S[k]=$(k).checked;
+if(left().length<S.count*3){$("note").innerHTML=`Bu konuda sorulmamış ${left().length} soru kaldı. Soru sayısını azaltın ya da havuzu sıfırlayın.<br><button id="reset">Havuzu sıfırla (sorular yeniden gelebilir)</button>`;$("reset").onclick=()=>{used.clear();$("note").textContent="Havuz sıfırlandı."};return}
+start()};
+}
+
+function start(){
+G={teams:[0,1,2].map(()=>({score:0,list:[],n:0,hint:true,extra:true,pass:true})),over:false};
+for(let r=0;r<S.count;r++){const level=S.diff||(r===S.count-1?3:r%3+1);mix(G.teams).forEach(t=>t.list.push(draw(level)))}
+app.innerHTML=`<div id="cols">${[0,1,2].map(i=>`<section class="col" id="c${i}" style="--c:${COL[i]}"></section>`).join("")}</div><button id="quit">⚙ Ayarlara dön</button>`;
+$("quit").onclick=e=>{if(e.target.dataset.sure)menu();else{e.target.dataset.sure=1;e.target.textContent="Oyun silinecek. Onaylamak için tekrar basın"}};
+[0,1,2].forEach(ask);
+let last=Date.now();
+tick=setInterval(()=>{const now=Date.now(),d=now-last;last=now;
+G.teams.forEach((t,i)=>{if(t.locked)return;const old=Math.ceil(t.ms/1000);t.ms-=d;t.spent+=d;const s=Math.max(0,Math.ceil(t.ms/1000));paintTime(i,s);if(s!==old&&s>0&&s<=5)beep(880,.08);if(t.ms<=0)answer(i,-1)})},100);
+}
+function paintTime(i,s){const e=$("c"+i).querySelector(".time");e.textContent=s;e.classList.toggle("low",s<=5)}
+function head(i){return `<div class="head">${ICON[i]} ${esc(S.names[i])}: <b class="score">${G.teams[i].score}</b> puan</div>`}
+function ask(i){
+const t=G.teams[i],c=$("c"+i),q=t.list[t.n];
+if(!q){t.locked=true;t.done=true;c.innerHTML=head(i)+`<div class="q">✅ Sorularınız bitti.<br>Diğer grupları bekleyin.</div>`;if(!G.over&&G.teams.every(x=>x.done)){G.over=true;finish()}return}
+t.opts=mix(q.o);t.ms=S.time*1000;t.spent=0;t.locked=false;
+const fin=t.n===S.count-1&&!G.tie;
+c.innerHTML=head(i)+`<div>${G.tie?"Eşitlik sorusu":fin?"🏁 Final sorusu (20 puan)":`Soru ${t.n+1} / ${S.count}`}</div><div class="time">${S.time}</div><div class="q">${q.q}</div>
+${t.opts.map((o,k)=>`<button class="opt" data-k="${k}">${"ABC"[k]}) ${o}</button>`).join("")}<div class="msg" role="status"></div>
+${S.joker?`<div class="joker"><button data-j="hint" ${t.hint?"":"disabled"}>💡 İpucu</button><button data-j="extra" ${t.extra?"":"disabled"}>⏱ +15 sn</button><button data-j="pass" ${t.pass&&!G.tie&&left().length?"":"disabled"}>↪ Pas</button></div>`:""}`;
+c.querySelectorAll(".opt").forEach(b=>b.onpointerdown=()=>answer(i,+b.dataset.k));
+c.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{
+if(t.locked||!t[b.dataset.j])return;const j=b.dataset.j;t[j]=false;b.disabled=true;
+if(j==="extra")t.ms+=15000;
+if(j==="hint"){const w=mix([...c.querySelectorAll(".opt")].filter(x=>t.opts[x.dataset.k]!==q.o[0]))[0];w.classList.add("gone")}
+if(j==="pass"){const nq=draw(q.l);if(nq){t.list[t.n]=nq;ask(i)}}
+});
+}
+function answer(i,k){
+const t=G.teams[i];if(t.locked)return;t.locked=true;
+const c=$("c"+i),q=t.list[t.n],ok=k>=0&&t.opts[k]===q.o[0];
+c.querySelectorAll("button").forEach(b=>b.disabled=true);
+c.querySelectorAll(".opt").forEach(b=>{if(t.opts[b.dataset.k]===q.o[0])b.classList.add("right");else if(+b.dataset.k===k)b.classList.add("wrong")});
+let p=0;if(ok){p=t.n===S.count-1&&!G.tie?20:10;if(S.bonus&&p===10&&t.spent<=S.time*500)p+=5;t.score+=p;beep(800)}else beep(250,.3);
+c.querySelector(".score").textContent=t.score;
+c.querySelector(".msg").textContent=ok?`⭐ Doğru! +${p}`:k<0?"⏰ SÜRE DOLDU":"🌱 Yanlış, sıradaki soruda!";
+const g=G;setTimeout(()=>{if(G===g&&$("c"+i)===c){t.n++;ask(i)}},2200);
+}
+function finish(){
+const max=Math.max(...G.teams.map(t=>t.score)),top=[0,1,2].filter(i=>G.teams[i].score===max);
+if(top.length>1&&left().length>=top.length){
+G.tie=true;G.over=false;
+top.forEach(i=>{const t=G.teams[i];t.done=false;t.list[t.n]=draw(3);ask(i)});
+return}
+clearInterval(tick);
+const order=[0,1,2].sort((a,b)=>G.teams[b].score-G.teams[a].score);
+app.innerHTML=`<div class="win" style="--c:${top.length>1?"#c96a00":COL[top[0]]}"><div class="cup">🏆</div><h2>${top.map(i=>esc(S.names[i])).join(" ve ")}</h2><h1>${top.length>1?"Birinciliği paylaştınız!":"Yarışmayı kazandınız!"}</h1>
+<div class="panel">${order.map(i=>`<h3>${ICON[i]} ${esc(S.names[i])}: ${G.teams[i].score} puan</h3>`).join("")}<button id="again" style="--c:#1f9d55">🔁 Yeniden başlat</button> <button id="set">⚙ Ayarlar</button></div></div>`;
+confetti();[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*180));
+$("again").onclick=()=>{if(left().length<S.count*3){menu();$("go").click()}else start()};$("set").onclick=menu;
+}
+menu();
+</script>
+</body>
+</html>
